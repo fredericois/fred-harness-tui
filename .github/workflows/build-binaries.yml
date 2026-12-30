@@ -100,6 +100,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Configure git for SHA-256
+        run: git config --global protocol.version 2
+
+      # gh release create needs a git checkout to infer the repository from
+      # the current directory.
+      - uses: actions/checkout@v7
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
