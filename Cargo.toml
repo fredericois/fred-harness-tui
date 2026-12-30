@@ -2,7 +2,7 @@
 name = "fred-harness-tui"
 version = "0.1.0"
 edition = "2024"
-description = "A terminal LLM harness with LuaJIT tools"
+description = "LLM harness for the terminal (inspired by Pi Coding Agent). Made in Rust."
 license = "AGPL-3.0"
 
 [dependencies]
