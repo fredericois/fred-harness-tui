@@ -25,7 +25,12 @@ jobs:
             name: win-arm64
 
     steps:
-      - uses: actions/checkout@v5
+      - name: Configure git for SHA-256
+        run: git config --global protocol.version 2
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -67,6 +72,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: binaries
+
+      - name: Flatten binaries directory
+        run: |
+          # Move all files from subdirectories to the root binaries directory
+          find binaries -type f -exec mv {} binaries/ \;
+          # Remove empty subdirectories
+          find binaries -type d -empty -delete
 
       - name: Create release and upload binaries
         run: |
