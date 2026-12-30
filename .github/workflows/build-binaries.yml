@@ -21,7 +21,12 @@ jobs:
             name: aarch64-linux
           - target: x86_64-pc-windows-gnu
             name: x86_64-windows
-          - target: aarch64-pc-windows-msvc
+          # Use the gnullvm (LLVM ABI / mingw runtime) target instead of msvc:
+          # cargo-zigbuild maps it to Zig's `aarch64-windows-gnu`, which bundles
+          # the mingw headers (stdlib.h, windows.h) needed to cross-compile the
+          # C dependencies (aws-lc-sys, LuaJIT). The msvc target has no Windows
+          # SDK headers available to Zig on a Linux runner, so it fails.
+          - target: aarch64-pc-windows-gnullvm
             name: aarch64-windows
 
     steps:
@@ -47,6 +52,17 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
+          # LuaJIT's Makefile strips its output with $TARGET_STRIP. The default
+          # host `strip` only understands ELF, so on the Windows (PE/COFF)
+          # cross-builds it fails with "file format not recognized". An
+          # LLVM-based strip handles every object format, so prefer whichever
+          # one is on PATH (versioned names cover the runner's clang install).
+          for strip_tool in llvm-strip llvm-strip-22 llvm-strip-21 llvm-strip-20 llvm-strip-19 llvm-strip-18 llvm-strip-17 llvm-strip-16; do
+            if command -v "$strip_tool" >/dev/null 2>&1; then
+              export TARGET_STRIP="$strip_tool"
+              break
+            fi
+          done
           cargo zigbuild --release --target ${{ matrix.target }} 2>&1 | tee build.log || true
           if [ ! -f target/${{ matrix.target }}/release/fred-harness-tui ] && [ ! -f target/${{ matrix.target }}/release/fred-harness-tui.exe ]; then
             echo "Build failed. Last 100 lines of build log:"
