@@ -53,7 +53,6 @@ jobs:
             tail -100 build.log
             exit 1
           fi
-        run: cargo zigbuild --release --target ${{ matrix.target }}
 
       - name: Rename binary
         run: |
