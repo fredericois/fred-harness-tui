@@ -63,6 +63,15 @@ jobs:
               break
             fi
           done
+          # The LuaJIT bundled by mlua-sys links unwinder symbols (_Unwind_*,
+          # __register_frame) when built with GCC/Clang. `zig cc` never links
+          # libgcc automatically, so those symbols stay undefined and the
+          # luajit link step fails. Add libgcc_eh explicitly: on Linux the
+          # Makefile links with $(TARGET_LD) $(TARGET_ALIBS) = ... $(LIBS)
+          # $(TARGET_LIBS), so setting LIBS injects it into that link.
+          case "${{ matrix.target }}" in
+            *linux*) export LIBS="-lgcc_eh" ;;
+          esac
           cargo zigbuild --release --target ${{ matrix.target }} 2>&1 | tee build.log || true
           if [ ! -f target/${{ matrix.target }}/release/fred-harness-tui ] && [ ! -f target/${{ matrix.target }}/release/fred-harness-tui.exe ]; then
             echo "Build failed. Last 100 lines of build log:"
