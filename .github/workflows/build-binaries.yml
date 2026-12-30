@@ -45,6 +45,14 @@ jobs:
         run: cargo install cargo-zigbuild
 
       - name: Build
+        run: |
+          set -o pipefail
+          cargo zigbuild --release --target ${{ matrix.target }} 2>&1 | tee build.log || true
+          if [ ! -f target/${{ matrix.target }}/release/fred-harness-tui ] && [ ! -f target/${{ matrix.target }}/release/fred-harness-tui.exe ]; then
+            echo "Build failed. Last 100 lines of build log:"
+            tail -100 build.log
+            exit 1
+          fi
         run: cargo zigbuild --release --target ${{ matrix.target }}
 
       - name: Rename binary
